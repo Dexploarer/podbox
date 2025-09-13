@@ -7,6 +7,7 @@ import { useSolana } from '@/components/solana/use-solana'
 import { useWalletUiSigner } from '@/components/solana/use-wallet-ui-signer'
 import { useInvalidateGetBalanceQuery } from './use-invalidate-get-balance-query'
 import { useInvalidateGetSignaturesQuery } from './use-invalidate-get-signatures-query'
+import { dialectAlertService } from '@/lib/dialect-alert-service'
 
 export function useTransferSolMutation({ address }: { address: Address }) {
   const { client } = useSolana()
@@ -46,6 +47,20 @@ export function useTransferSolMutation({ address }: { address: Address }) {
     onSuccess: async (tx) => {
       toastTx(tx)
       await Promise.all([invalidateBalanceQuery(), invalidateSignaturesQuery()])
+      
+      // Send transaction alert
+      if (tx) {
+        try {
+          await dialectAlertService.sendAlert({
+            recipientAddress: address,
+            title: 'Transaction Confirmed',
+            message: `Your SOL transfer has been confirmed. Transaction: ${tx}`,
+            topic: 'transaction',
+          })
+        } catch (error) {
+          console.error('Failed to send transaction alert:', error)
+        }
+      }
     },
     onError: (error) => {
       toast.error(`Transaction failed! ${error}`)

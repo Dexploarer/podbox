@@ -4,6 +4,7 @@ import { useSolana } from '@/components/solana/use-solana'
 import { toastTx } from '@/components/toast-tx'
 import { useInvalidateGetBalanceQuery } from './use-invalidate-get-balance-query'
 import { useInvalidateGetSignaturesQuery } from './use-invalidate-get-signatures-query'
+import { dialectAlertService } from '@/lib/dialect-alert-service'
 
 export function useRequestAirdropMutation({ address }: { address: Address }) {
   const { client } = useSolana()
@@ -21,6 +22,20 @@ export function useRequestAirdropMutation({ address }: { address: Address }) {
     onSuccess: async (tx) => {
       toastTx(tx)
       await Promise.all([invalidateBalanceQuery(), invalidateSignaturesQuery()])
+      
+      // Send airdrop alert
+      if (tx) {
+        try {
+          await dialectAlertService.sendAlert({
+            recipientAddress: address,
+            title: 'Airdrop Received',
+            message: `You've received an airdrop! Transaction: ${tx}`,
+            topic: 'airdrop',
+          })
+        } catch (error) {
+          console.error('Failed to send airdrop alert:', error)
+        }
+      }
     },
   })
 }
